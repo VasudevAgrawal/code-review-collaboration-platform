@@ -3,9 +3,9 @@ Project routes: create projects and manage project membership
 (the basis of role-based access control for reviews/issues/discussions).
 """
 
-from typing import List
+from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
@@ -48,8 +48,28 @@ def create_project(
 
 
 @router.get("/", response_model=List[schemas.ProjectOut])
-def list_projects(db: Session = Depends(get_db)):
-    return db.query(models.Project).all()
+def list_projects(
+    search: Optional[str] = Query(None, description="Search by project name"),
+    skip: int = Query(0, ge=0, description="Number of records to skip"),
+    limit: int = Query(20, ge=1, le=100, description="Max records to return"),
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """
+    Returns projects the current user is a member of.
+    Admins can see every project on the platform.
+    """
+    query = db.query(models.Project)
+
+    if current_user.role != models.GlobalRole.ADMIN:
+        query = query.join(models.ProjectMember).filter(
+            models.ProjectMember.user_id == current_user.id
+        )
+
+    if search:
+        query = query.filter(models.Project.name.ilike(f"%{search}%"))
+
+    return query.offset(skip).limit(limit).all()
 
 
 @router.get("/{project_id}", response_model=schemas.ProjectOut)

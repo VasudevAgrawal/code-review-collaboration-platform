@@ -11,6 +11,8 @@ Then open http://127.0.0.1:8000/docs for interactive API docs.
 """
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import models
 from .database import Base, engine
@@ -35,7 +37,16 @@ app.include_router(reviews.router)
 app.include_router(issues.router)
 app.include_router(discussions.router)
 
+# Serve the frontend's CSS/JS assets.
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
-@app.get("/", tags=["Health"])
-def root():
+
+@app.get("/", tags=["Frontend"])
+def serve_frontend():
+    """Serve the single-page frontend application."""
+    return FileResponse("app/static/index.html")
+
+
+@app.get("/api", tags=["Health"])
+def api_status():
     return {"status": "ok", "message": "Code Review & Collaboration Platform API"}

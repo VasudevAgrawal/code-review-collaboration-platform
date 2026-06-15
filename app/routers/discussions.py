@@ -2,9 +2,9 @@
 Team discussion routes: create discussion threads and reply to them.
 """
 
-from typing import List
+from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
@@ -51,13 +51,18 @@ def create_discussion(
 
 
 @router.get("/", response_model=List[schemas.DiscussionOut])
-def list_discussions(project_id: int, db: Session = Depends(get_db)):
+def list_discussions(
+    project_id: int,
+    search: Optional[str] = Query(None, description="Search by title"),
+    skip: int = Query(0, ge=0, description="Number of records to skip"),
+    limit: int = Query(20, ge=1, le=100, description="Max records to return"),
+    db: Session = Depends(get_db),
+):
     get_project_or_404(project_id, db)
-    return (
-        db.query(models.Discussion)
-        .filter(models.Discussion.project_id == project_id)
-        .all()
-    )
+    query = db.query(models.Discussion).filter(models.Discussion.project_id == project_id)
+    if search:
+        query = query.filter(models.Discussion.title.ilike(f"%{search}%"))
+    return query.offset(skip).limit(limit).all()
 
 
 @router.get("/{discussion_id}", response_model=schemas.DiscussionOut)

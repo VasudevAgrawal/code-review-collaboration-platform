@@ -9,6 +9,9 @@ maintainable.
 
 ## Features
 
+- **Frontend UI** — a built-in single-page web app (HTML/CSS/vanilla JS) for
+  registering/logging in, browsing projects, opening code reviews, tracking
+  issues, and discussing with your team — no separate setup required
 - **Authentication** — JWT-based registration and login (`passlib` + `python-jose`)
 - **Projects** — create projects and manage team membership
 - **Role-Based Access Control** — per-project roles: `owner`, `maintainer`,
@@ -20,18 +23,33 @@ maintainable.
   (`open` → `changes_requested` / `approved` → `merged` / `closed`)
 - **Issue Tracking** — create, assign, prioritize, and update issues
 - **Team Discussions** — create discussion threads and reply with comments
+- **Search & Pagination** — list endpoints support `search`, `skip`, and `limit`
+  query parameters; issues additionally support filtering by `status`,
+  `priority`, and `assignee_id`, and reviews support filtering by `status`
+
+### Example: search & filter
+
+```
+GET /projects/?search=platform&skip=0&limit=10
+GET /projects/1/issues/?status=open&priority=high&search=login
+GET /projects/1/reviews/?status=approved
+```
 
 ## Project Structure
 
 ```
 code_review_platform/
 ├── app/
-│   ├── main.py            # FastAPI app & router registration
+│   ├── main.py            # FastAPI app, router registration, serves frontend
 │   ├── database.py         # SQLAlchemy engine/session setup
 │   ├── models.py           # ORM models (User, Project, CodeReview, Issue, Discussion...)
 │   ├── schemas.py           # Pydantic request/response schemas
 │   ├── auth.py              # Password hashing & JWT helpers
 │   ├── dependencies.py      # Auth & RBAC dependencies
+│   ├── static/               # Frontend (HTML/CSS/JS)
+│   │   ├── index.html
+│   │   ├── style.css
+│   │   └── app.js
 │   └── routers/
 │       ├── auth.py          # /auth/register, /auth/login
 │       ├── users.py         # /users/me, /users (admin)
@@ -57,11 +75,19 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Open **http://127.0.0.1:8000/docs** for the interactive Swagger UI, where you
-can register users, obtain a JWT token, and try every endpoint.
+Open **http://127.0.0.1:8000** for the web frontend, or
+**http://127.0.0.1:8000/docs** for the interactive Swagger UI / API reference.
 
 ## Typical Workflow
 
+**Via the web UI (http://127.0.0.1:8000):**
+1. Register an account (the first user becomes an admin) and log in
+2. Create a project from the Projects screen
+3. Open the project to create code reviews, issues, and discussion threads
+4. Add teammates as project members with a specific role (owner/maintainer/developer/viewer)
+5. Owners/maintainers can approve or merge code reviews directly from the UI
+
+**Via the API (http://127.0.0.1:8000/docs):**
 1. `POST /auth/register` — register a user (the first user becomes an admin)
 2. `POST /auth/login` — log in to receive a JWT access token
 3. `POST /projects/` — create a project (you become its `owner`)

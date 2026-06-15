@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code Review &amp; Collaboration Platform</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Code Review &amp; Collaboration Platform</div>
+    <div id="userBox" class="user-box hidden">
+      <span id="userLabel"></span>
+      <button id="logoutBtn" class="btn btn-secondary">Log out</button>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- AUTH VIEW -->
+    <section id="authView" class="auth-view">
+      <div class="card auth-card">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="login">Log In</button>
+          <button class="tab-btn" data-tab="register">Register</button>
+        </div>
+
+        <form id="loginForm" class="tab-panel active">
+          <h2>Welcome back</h2>
+          <label>Username
+            <input type="text" id="loginUsername" required />
+          </label>
+          <label>Password
+            <input type="password" id="loginPassword" required />
+          </label>
+          <button type="submit" class="btn btn-primary">Log In</button>
+          <p class="form-error" id="loginError"></p>
+        </form>
+
+        <form id="registerForm" class="tab-panel">
+          <h2>Create an account</h2>
+          <label>Username
+            <input type="text" id="regUsername" required />
+          </label>
+          <label>Email
+            <input type="email" id="regEmail" required />
+          </label>
+          <label>Full Name
+            <input type="text" id="regFullName" />
+          </label>
+          <label>Password
+            <input type="password" id="regPassword" required />
+          </label>
+          <button type="submit" class="btn btn-primary">Register</button>
+          <p class="form-hint">The first user to register becomes an admin.</p>
+          <p class="form-error" id="registerError"></p>
+          <p class="form-success" id="registerSuccess"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- PROJECTS LIST VIEW -->
+    <section id="projectsView" class="hidden">
+      <div class="toolbar">
+        <h1>Projects</h1>
+        <div class="toolbar-actions">
+          <input type="text" id="projectSearch" placeholder="Search projects..." />
+          <button id="newProjectBtn" class="btn btn-primary">+ New Project</button>
+        </div>
+      </div>
+
+      <form id="newProjectForm" class="card hidden">
+        <h3>Create Project</h3>
+        <label>Name
+          <input type="text" id="newProjectName" required />
+        </label>
+        <label>Description
+          <textarea id="newProjectDescription" rows="2"></textarea>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Create</button>
+          <button type="button" id="cancelNewProject" class="btn btn-secondary">Cancel</button>
+        </div>
+        <p class="form-error" id="newProjectError"></p>
+      </form>
+
+      <div id="projectsList" class="grid"></div>
+    </section>
+
+    <!-- PROJECT DETAIL VIEW -->
+    <section id="projectDetailView" class="hidden">
+      <button id="backToProjects" class="btn btn-link">&larr; Back to projects</button>
+      <h1 id="projectTitle"></h1>
+      <p id="projectDescription" class="muted"></p>
+
+      <div class="tabs" id="projectTabs">
+        <button class="tab-btn active" data-tab="reviews">Code Reviews</button>
+        <button class="tab-btn" data-tab="issues">Issues</button>
+        <button class="tab-btn" data-tab="discussions">Discussions</button>
+        <button class="tab-btn" data-tab="members">Members</button>
+      </div>
+
+      <!-- Reviews -->
+      <div class="tab-panel active" id="panel-reviews">
+        <div class="toolbar">
+          <div class="toolbar-actions">
+            <input type="text" id="reviewSearch" placeholder="Search reviews..." />
+            <select id="reviewStatusFilter">
+              <option value="">All statuses</option>
+              <option value="open">Open</option>
+              <option value="changes_requested">Changes Requested</option>
+              <option value="approved">Approved</option>
+              <option value="merged">Merged</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="newReviewBtn">+ New Review</button>
+        </div>
+
+        <form id="newReviewForm" class="card hidden">
+          <h3>Open Code Review</h3>
+          <label>Title
+            <input type="text" id="reviewTitle" required />
+          </label>
+          <label>Description
+            <textarea id="reviewDescription" rows="2"></textarea>
+          </label>
+          <label>Source Branch
+            <input type="text" id="reviewSourceBranch" placeholder="feature/my-change" />
+          </label>
+          <label>Target Branch
+            <input type="text" id="reviewTargetBranch" value="main" />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create</button>
+            <button type="button" class="btn btn-secondary cancel-form">Cancel</button>
+          </div>
+          <p class="form-error" id="newReviewError"></p>
+        </form>
+
+        <div id="reviewsList" class="list"></div>
+      </div>
+
+      <!-- Issues -->
+      <div class="tab-panel" id="panel-issues">
+        <div class="toolbar">
+          <div class="toolbar-actions">
+            <input type="text" id="issueSearch" placeholder="Search issues..." />
+            <select id="issueStatusFilter">
+              <option value="">All statuses</option>
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="closed">Closed</option>
+            </select>
+            <select id="issuePriorityFilter">
+              <option value="">All priorities</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="newIssueBtn">+ New Issue</button>
+        </div>
+
+        <form id="newIssueForm" class="card hidden">
+          <h3>Create Issue</h3>
+          <label>Title
+            <input type="text" id="issueTitle" required />
+          </label>
+          <label>Description
+            <textarea id="issueDescription" rows="2"></textarea>
+          </label>
+          <label>Priority
+            <select id="issuePriority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create</button>
+            <button type="button" class="btn btn-secondary cancel-form">Cancel</button>
+          </div>
+          <p class="form-error" id="newIssueError"></p>
+        </form>
+
+        <div id="issuesList" class="list"></div>
+      </div>
+
+      <!-- Discussions -->
+      <div class="tab-panel" id="panel-discussions">
+        <div class="toolbar">
+          <div class="toolbar-actions">
+            <input type="text" id="discussionSearch" placeholder="Search discussions..." />
+          </div>
+          <button class="btn btn-primary" id="newDiscussionBtn">+ New Discussion</button>
+        </div>
+
+        <form id="newDiscussionForm" class="card hidden">
+          <h3>Start a Discussion</h3>
+          <label>Title
+            <input type="text" id="discussionTitle" required />
+          </label>
+          <label>Content
+            <textarea id="discussionContent" rows="2"></textarea>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create</button>
+            <button type="button" class="btn btn-secondary cancel-form">Cancel</button>
+          </div>
+          <p class="form-error" id="newDiscussionError"></p>
+        </form>
+
+        <div id="discussionsList" class="list"></div>
+      </div>
+
+      <!-- Members -->
+      <div class="tab-panel" id="panel-members">
+        <div class="toolbar">
+          <h3>Team Members</h3>
+        </div>
+        <form id="addMemberForm" class="card">
+          <h3>Add Member</h3>
+          <label>User ID
+            <input type="number" id="memberUserId" min="1" required />
+          </label>
+          <label>Role
+            <select id="memberRole">
+              <option value="viewer">Viewer</option>
+              <option value="developer" selected>Developer</option>
+              <option value="maintainer">Maintainer</option>
+              <option value="owner">Owner</option>
+            </select>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Add Member</button>
+          </div>
+          <p class="form-hint">
+            Ask a teammate for their User ID (visible on their profile after they register).
+          </p>
+          <p class="form-error" id="addMemberError"></p>
+        </form>
+        <div id="membersList" class="list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

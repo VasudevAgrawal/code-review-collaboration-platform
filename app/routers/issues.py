@@ -2,9 +2,9 @@
 Issue tracking routes: create, list, and update issues within a project.
 """
 
-from typing import List
+from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
@@ -48,9 +48,31 @@ def create_issue(
 
 
 @router.get("/", response_model=List[schemas.IssueOut])
-def list_issues(project_id: int, db: Session = Depends(get_db)):
+def list_issues(
+    project_id: int,
+    status_filter: Optional[models.IssueStatus] = Query(
+        None, alias="status", description="Filter by issue status"
+    ),
+    priority: Optional[models.IssuePriority] = Query(
+        None, description="Filter by issue priority"
+    ),
+    assignee_id: Optional[int] = Query(None, description="Filter by assignee user id"),
+    search: Optional[str] = Query(None, description="Search by title"),
+    skip: int = Query(0, ge=0, description="Number of records to skip"),
+    limit: int = Query(20, ge=1, le=100, description="Max records to return"),
+    db: Session = Depends(get_db),
+):
     get_project_or_404(project_id, db)
-    return db.query(models.Issue).filter(models.Issue.project_id == project_id).all()
+    query = db.query(models.Issue).filter(models.Issue.project_id == project_id)
+    if status_filter:
+        query = query.filter(models.Issue.status == status_filter)
+    if priority:
+        query = query.filter(models.Issue.priority == priority)
+    if assignee_id is not None:
+        query = query.filter(models.Issue.assignee_id == assignee_id)
+    if search:
+        query = query.filter(models.Issue.title.ilike(f"%{search}%"))
+    return query.offset(skip).limit(limit).all()
 
 
 @router.get("/{issue_id}", response_model=schemas.IssueOut)

@@ -6,9 +6,9 @@ Status transitions to APPROVED/MERGED are restricted to project
 maintainers/owners (or global admins) via require_project_role.
 """
 
-from typing import List
+from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
@@ -60,13 +60,23 @@ def create_review(
 
 
 @router.get("/", response_model=List[schemas.CodeReviewOut])
-def list_reviews(project_id: int, db: Session = Depends(get_db)):
+def list_reviews(
+    project_id: int,
+    status_filter: Optional[models.ReviewStatus] = Query(
+        None, alias="status", description="Filter by review status"
+    ),
+    search: Optional[str] = Query(None, description="Search by title"),
+    skip: int = Query(0, ge=0, description="Number of records to skip"),
+    limit: int = Query(20, ge=1, le=100, description="Max records to return"),
+    db: Session = Depends(get_db),
+):
     get_project_or_404(project_id, db)
-    return (
-        db.query(models.CodeReview)
-        .filter(models.CodeReview.project_id == project_id)
-        .all()
-    )
+    query = db.query(models.CodeReview).filter(models.CodeReview.project_id == project_id)
+    if status_filter:
+        query = query.filter(models.CodeReview.status == status_filter)
+    if search:
+        query = query.filter(models.CodeReview.title.ilike(f"%{search}%"))
+    return query.offset(skip).limit(limit).all()
 
 
 @router.get("/{review_id}", response_model=schemas.CodeReviewOut)
